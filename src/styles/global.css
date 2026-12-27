@@ -53,3 +53,4 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 time { font-size: 0.9rem; }
 img { max-width: 100%; }
 pre { overflow-x: auto; padding: 1rem; border-radius: 6px; font-size: 0.9rem; }
+header { position: static !important; }
