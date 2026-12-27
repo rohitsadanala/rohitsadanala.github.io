@@ -1,0 +1,22 @@
+---
+const { rows = 1 } = Astro.props;
+const colors = ['#b3abcf', '#c9a6ad', '#a3bbaa', '#9fb3c8', '#d1b49a', '#93b8b8'];
+const s = 56;
+const h = 48.5;
+const triangles = [];
+for (let r = 0; r < rows; r++) {
+  for (let i = 0; i < 140; i++) {
+    const x = (i - 1) * (s / 2);
+    const top = r * h;
+    const bottom = top + h;
+    const points = (i + r) % 2 === 0
+      ? `${x},${bottom} ${x + s / 2},${top} ${x + s},${bottom}`
+      : `${x},${top} ${x + s},${top} ${x + s / 2},${bottom}`;
+    const shade = (i * 37 + r * 53 + i * i) % 11;
+    triangles.push({ points, fill: colors[(i * 5 + r * 2 + shade) % colors.length], opacity: shade < 3 ? 0.08 : 0.2 + shade * 0.07 });
+  }
+}
+---
+<svg class="mosaic" width="100%" height={rows * h} aria-hidden="true">
+  {triangles.map((t) => <polygon points={t.points} fill={t.fill} fill-opacity={t.opacity} />)}
+</svg>

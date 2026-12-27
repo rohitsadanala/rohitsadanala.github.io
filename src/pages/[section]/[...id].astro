@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import 'katex/dist/katex.min.css';
+import '../../styles/math.css';
 export async function getStaticPaths() {
   const names = ['blog', 'docs'] as const;
   const all = await Promise.all(names.map(async (section) =>

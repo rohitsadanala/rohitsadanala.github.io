@@ -1,6 +1,7 @@
 :root {
   color-scheme: dark;
-  --bg: #1f2027; --line: #373945; --text: #f7f7f5; --muted: #a8a9b5;
+  --bg: #1d1e27; --surface: #252632; --line: #3a3c4b; --text: #f7f7f5; --muted: #aaabb9;
+  --pad: clamp(1.25rem, 4vw, 4rem);
   --ui: 'Inter', system-ui, sans-serif;
   --body: 'Source Serif 4', Georgia, serif;
 }
@@ -9,25 +10,37 @@
 .sage { --accent: #a3bbaa; }
 .blue { --accent: #9fb3c8; }
 * { box-sizing: border-box; }
-body { margin: 0 auto; max-width: 44rem; padding: 0 1.25rem; min-height: 100vh; display: flex; flex-direction: column;
-  background: var(--bg); color: var(--text); font: 1.125rem/1.7 var(--body); }
-header { padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
-nav, footer { display: flex; flex-wrap: wrap; gap: 1.5rem; font: 0.9rem var(--ui); }
-nav a, footer a { color: var(--muted); text-decoration: none; }
+body { margin: 0; padding: 0 var(--pad); min-height: 100vh; display: flex; flex-direction: column;
+  color: var(--text); font: 1.0625rem/1.7 var(--body);
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='103.92'%3E%3Cpath d='M0 0H60M0 51.96H60M0 103.92H60M0 0L60 103.92M60 0L0 103.92' stroke='%239fb3c8' stroke-opacity='.07' fill='none'/%3E%3C/svg%3E"); }
+header { padding: 1.5rem 0; }
+nav, footer { display: flex; flex-wrap: wrap; gap: 2rem; font: 500 0.95rem var(--ui); }
+nav a, footer a { color: var(--muted); text-decoration: none; padding-bottom: 4px; border-bottom: 2px solid transparent; }
 nav a:hover, footer a:hover { color: var(--text); }
-nav a[aria-current] { color: var(--text); text-decoration: underline 2px var(--accent); text-underline-offset: 8px; }
-main { flex: 1; padding: 3rem 0; }
+nav a:hover, nav a[aria-current] { border-color: var(--accent); }
+nav a[aria-current] { color: var(--text); }
+.mosaic { display: block; flex: none; width: calc(100% + 2 * var(--pad)); margin: 0 calc(-1 * var(--pad)); }
+main { flex: 1; padding: clamp(2.5rem, 6vw, 5rem) 0; }
 footer { padding: 1.5rem 0; border-top: 1px solid var(--line); }
-h1, h2, h3 { line-height: 1.25; font-weight: 600; }
-h1 { font-size: 2.25rem; margin: 0 0 1rem; }
-h2 { font-size: 1.35rem; margin: 2.75rem 0 1rem; }
+h1, h2, h3 { font-family: var(--ui); line-height: 1.1; font-weight: 700; }
+h1 { font-size: clamp(3rem, 9vw, 7.5rem); letter-spacing: -0.045em; margin: 0 0 1.5rem; overflow-wrap: break-word; }
+article h1 { font-size: clamp(2.5rem, 6vw, 5rem); }
+h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); letter-spacing: -0.025em; margin: 4.5rem 0 1.5rem; }
+h2::before { content: ''; display: inline-block; width: 0.6em; height: 0.55em; margin-right: 0.5em; background: var(--accent); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 a { color: var(--accent); text-underline-offset: 3px; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.lead { font-size: 1.25rem; }
+.lead { font-size: 1.3rem; margin: 0 0 2rem; }
 .muted, time, .list p { color: var(--muted); }
-.list { list-style: none; padding: 0; }
-.list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
-.list p { width: 100%; margin: 0.2rem 0 0; font-size: 1rem; }
-time { font: 0.85rem/2 var(--ui); }
+.list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; }
+.list li { --c: #b3abcf; display: flex; flex-direction: column; align-items: flex-start; padding: 1.5rem; background: var(--surface); border-top: 3px solid var(--c); }
+.list li:nth-child(6n+2) { --c: #c9a6ad; }
+.list li:nth-child(6n+3) { --c: #a3bbaa; }
+.list li:nth-child(6n+4) { --c: #d1b49a; }
+.list li:nth-child(6n+5) { --c: #9fb3c8; }
+.list li:nth-child(6n) { --c: #93b8b8; }
+.list a { color: var(--c); font: 500 1.4rem/1.3 var(--ui); text-decoration: none; }
+.list a:hover { text-decoration: underline; }
+.list p { margin: 0.5rem 0 0; }
+time { order: -1; font: 0.85rem var(--ui); margin-bottom: 0.5rem; }
 img { max-width: 100%; }
 pre { overflow-x: auto; padding: 1rem; border-radius: 6px; font-size: 0.9rem; }

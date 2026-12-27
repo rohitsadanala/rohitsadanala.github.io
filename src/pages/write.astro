@@ -1,0 +1,81 @@
+---
+import Base from '../layouts/Base.astro';
+import 'katex/dist/katex.min.css';
+import '../styles/math.css';
+const snippets = [
+  ['Inline math', '$', '$'],
+  ['Display math', '\n$$\n', '\n$$\n'],
+  ['Aligned', '\n$$\n\\begin{aligned}\n', ' &= \\\\\n\\end{aligned}\n$$\n'],
+  ['Matrix', '\\begin{pmatrix} ', ' & \\\\ & \\end{pmatrix}'],
+  ['Fraction', '\\frac{', '}{}'],
+];
+---
+<Base title="Write" tone="lavender wide">
+  <h1>Write</h1>
+  <p class="muted">Drafts save in this browser only. Download the file to publish it.</p>
+  <div class="fields">
+    <input id="title" placeholder="Title" aria-label="Title" />
+    <input id="desc" placeholder="Short description" aria-label="Short description" />
+  </div>
+  <div class="tools">
+    {snippets.map(([label, before, after]) => <button type="button" data-before={before} data-after={after}>{label}</button>)}
+    <button type="button" id="download">Download .md</button>
+    <button type="button" id="clear">Clear draft</button>
+  </div>
+  <div class="split">
+    <textarea id="body" aria-label="Entry text" placeholder="Write in Markdown, with $math$."></textarea>
+    <article id="preview" aria-label="Preview"></article>
+  </div>
+</Base>
+<script>
+  import { marked } from 'marked';
+  import markedKatex from 'marked-katex-extension';
+  import macros from '../math-macros.json';
+
+  marked.use(markedKatex({ throwOnError: false, nonStandard: true, macros: { ...macros } }));
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const title = $<HTMLInputElement>('title');
+  const desc = $<HTMLInputElement>('desc');
+  const body = $<HTMLTextAreaElement>('body');
+  const fields = { title, desc, body };
+
+  function update() {
+    $('preview').innerHTML = marked.parse(body.value) as string;
+    try {
+      localStorage.setItem('draft', JSON.stringify({ title: title.value, desc: desc.value, body: body.value }));
+    } catch {}
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('draft') ?? '{}');
+    for (const [key, el] of Object.entries(fields)) el.value = saved[key] ?? '';
+  } catch {}
+  Object.values(fields).forEach((el) => el.addEventListener('input', update));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-before]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const { selectionStart: start, selectionEnd: end, value } = body;
+      const before = button.dataset.before!;
+      body.setRangeText(before + value.slice(start, end) + button.dataset.after!, start, end);
+      body.focus();
+      body.setSelectionRange(start + before.length, end + before.length);
+      update();
+    }));
+
+  $('download').addEventListener('click', () => {
+    const name = title.value.trim() || 'Untitled';
+    const head = ['---', `title: ${JSON.stringify(name)}`, `description: ${JSON.stringify(desc.value)}`,
+      `date: ${new Date().toLocaleDateString('en-CA')}`, '---', '', ''].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([head + body.value + '\n'], { type: 'text/markdown' }));
+    a.download = (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled') + '.md';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $('clear').addEventListener('click', () => {
+    if (!confirm('Delete this draft?')) return;
+    Object.values(fields).forEach((el) => (el.value = ''));
+    update();
+  });
+  update();
+</script>

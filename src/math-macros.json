@@ -1,0 +1,7 @@
+{
+  "\\R": "\\mathbb{R}",
+  "\\C": "\\mathbb{C}",
+  "\\dd": "\\mathrm{d}",
+  "\\vb": "\\mathbf{#1}",
+  "\\pdv": "\\frac{\\partial #1}{\\partial #2}"
+}
