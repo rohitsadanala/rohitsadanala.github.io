@@ -15,7 +15,7 @@ body { margin: 0; padding: 0 var(--pad); min-height: 100vh; display: flex; flex-
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; opacity: 0.3; pointer-events: none;
   background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
   background-size: 72px 72px; }
-header { position: sticky; top: 0; z-index: 10; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); background: #000; border-bottom: 1px solid var(--line); }
+header { margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); background: #000; border-bottom: 1px solid var(--line); }
 nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem clamp(1.5rem, 4vw, 3.5rem); }
 header nav { min-height: var(--head); font-size: clamp(1.1rem, 1.6vw, 1.4rem); }
 nav a, footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid transparent; }
