@@ -1,22 +1,18 @@
 ---
-const { rows = 1 } = Astro.props;
-const colors = ['#b3abcf', '#c9a6ad', '#a3bbaa', '#9fb3c8', '#d1b49a', '#93b8b8'];
-const s = 56;
-const h = 48.5;
-const triangles = [];
-for (let r = 0; r < rows; r++) {
-  for (let i = 0; i < 140; i++) {
-    const x = (i - 1) * (s / 2);
-    const top = r * h;
-    const bottom = top + h;
-    const points = (i + r) % 2 === 0
-      ? `${x},${bottom} ${x + s / 2},${top} ${x + s},${bottom}`
-      : `${x},${top} ${x + s},${top} ${x + s / 2},${bottom}`;
-    const shade = (i * 37 + r * 53 + i * i) % 11;
-    triangles.push({ points, fill: colors[(i * 5 + r * 2 + shade) % colors.length], opacity: shade < 3 ? 0.08 : 0.2 + shade * 0.07 });
-  }
-}
+const colours = ['#b3abcf', '#a3bbaa', '#9fb3c8'];
 ---
-<svg class="mosaic" width="100%" height={rows * h} aria-hidden="true">
-  {triangles.map((t) => <polygon points={t.points} fill={t.fill} fill-opacity={t.opacity} />)}
+<svg class="ribbon" width="100%" height="48" aria-hidden="true">
+  {Array.from({ length: 120 }, (_, i) => (
+    <g transform={`translate(${i * 30} 24)`}>
+      <rect x="-12" y="-12" width="24" height="24" fill="none" stroke={colours[i % 3]} stroke-opacity="0.55" transform={`rotate(${i * 7.5})`} />
+    </g>
+  ))}
 </svg>
+<script>
+  const squares = document.querySelectorAll('.ribbon rect');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const turn = () => squares.forEach((sq, i) => sq.setAttribute('transform', `rotate(${i * 7.5 + scrollY * 0.3})`));
+    addEventListener('scroll', () => requestAnimationFrame(turn), { passive: true });
+    turn();
+  }
+</script>

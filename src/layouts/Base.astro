@@ -4,7 +4,7 @@ import Mosaic from '../components/Mosaic.astro';
 import { site } from '../site';
 const { title, description = site.intro, tone = 'lavender' } = Astro.props;
 const path = Astro.url.pathname;
-const nav = [['/', 'Home', 'lavender'], ['/blog/', 'Blog', 'rose'], ['/docs/', 'Documentation', 'sage'], ['/about/', 'About me', 'blue']];
+const nav = [['/', 'Home', 'lavender'], ['/blog/', 'Blog', 'lavender'], ['/docs/', 'Documentation', 'sage'], ['/about/', 'About me', 'blue']];
 const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href.slice(0, -1)));
 ---
 <!doctype html>
@@ -15,19 +15,26 @@ const current = (href: string) => (href === '/' ? path === '/' : path.startsWith
     <meta name="description" content={description} />
     <title>{title ? `${title} | ${site.name}` : site.name}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet" />
   </head>
   <body class={tone}>
     <header>
       <nav aria-label="Main">
         {nav.map(([href, label, colour]) => <a class={colour} href={href} aria-current={current(href) ? 'page' : undefined}>{label}</a>)}
+        <a class="owner lavender" href="/write/" hidden>Write</a>
       </nav>
+      <Mosaic />
     </header>
-    <Mosaic rows={path === '/' ? 3 : 1} />
     <main><slot /></main>
     <footer>
       <a href={site.github}>GitHub</a>
       <a href={`mailto:${site.email}`}>Email</a>
     </footer>
+    <script>
+      try {
+        if (sessionStorage.getItem('gh-token') || localStorage.getItem('gh-token'))
+          document.querySelectorAll('.owner').forEach((el) => el.removeAttribute('hidden'));
+      } catch {}
+    </script>
   </body>
 </html>
