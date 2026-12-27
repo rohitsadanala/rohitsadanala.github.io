@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import EntryList from '../components/EntryList.astro';
+import links from '../data/links.json';
+import { site } from '../site';
+const posts = (await getCollection('blog'))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 5);
+---
+<Base>
+  <h1>{site.name}</h1>
+  <p class="lead">{site.intro}</p>
+  <h2>Recent writing</h2>
+  <EntryList entries={posts} section="blog" />
+  <h2>Reading</h2>
+  <ul class="list">
+    {links.map((l) => <li><a href={l.url}>{l.title}</a><p>{l.note}</p></li>)}
+  </ul>
+</Base>

@@ -1,0 +1,15 @@
+---
+const { entries, section } = Astro.props;
+const sorted = [...entries].sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+{sorted.length === 0 && <p class="muted">Nothing here yet.</p>}
+<ul class="list">
+  {sorted.map((e) => (
+    <li>
+      <a href={`/${section}/${e.id}/`}>{e.data.title}</a>
+      <time datetime={e.data.date.toISOString()}>{fmt(e.data.date)}</time>
+      {e.data.description && <p>{e.data.description}</p>}
+    </li>
+  ))}
+</ul>

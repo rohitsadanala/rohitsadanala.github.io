@@ -1,0 +1,17 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import EntryList from '../../components/EntryList.astro';
+import { sections } from '../../site';
+export function getStaticPaths() {
+  return [{ params: { section: 'blog' } }, { params: { section: 'docs' } }];
+}
+const section = Astro.params.section as 'blog' | 'docs';
+const { title, blurb } = sections[section];
+const entries = await getCollection(section);
+---
+<Base title={title} tone={section === 'blog' ? 'rose' : 'sage'}>
+  <h1>{title}</h1>
+  <p class="lead">{blurb}</p>
+  <EntryList {entries} {section} />
+</Base>
