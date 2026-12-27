@@ -1,0 +1,42 @@
+---
+const { kind } = Astro.props;
+const colours = ['#b3abcf', '#a3bbaa', '#9fb3c8'];
+---
+<svg class="visual" data-kind={kind} viewBox="-200 -200 400 400" fill="none" stroke-width="1" aria-hidden="true">
+  {kind === 'orbit' && [0, 60, 120].map((angle, i) => (
+    <g transform={`rotate(${angle})`} stroke={colours[i]}>
+      <ellipse rx="180" ry="65" stroke-opacity="0.6" />
+      <circle r="6" fill={colours[i]} />
+    </g>
+  ))}
+  {kind === 'wave' && Array.from({ length: 11 }, (_, i) => <polyline stroke={colours[i % 3]} stroke-opacity="0.7" />)}
+  {kind === 'twist' && Array.from({ length: 16 }, (_, i) => {
+    const size = 270 * 0.88 ** i;
+    return <rect x={-size / 2} y={-size / 2} width={size} height={size} stroke={colours[i % 3]} stroke-opacity="0.75" />;
+  })}
+</svg>
+<script>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function draw() {
+    const t = still ? 0 : scrollY / 220;
+    document.querySelectorAll<SVGElement>('.visual').forEach((svg) => {
+      const kind = svg.dataset.kind;
+      if (kind === 'orbit') svg.querySelectorAll('circle').forEach((dot, i) => {
+        dot.setAttribute('cx', String(180 * Math.cos(t + i * 2.1)));
+        dot.setAttribute('cy', String(65 * Math.sin(t + i * 2.1)));
+      });
+      if (kind === 'wave') svg.querySelectorAll('polyline').forEach((line, i) => {
+        const points = Array.from({ length: 91 }, (_, n) => {
+          const x = -180 + n * 4;
+          const y = (i - 5) * 22 + 28 * Math.cos(x / 130) * Math.sin(x / 35 + t * 1.5 + i * 0.45);
+          return `${x},${y.toFixed(1)}`;
+        });
+        line.setAttribute('points', points.join(' '));
+      });
+      if (kind === 'twist') svg.querySelectorAll('rect').forEach((sq, i) =>
+        sq.setAttribute('transform', `rotate(${i * (5 + t * 3)})`));
+    });
+  }
+  addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true });
+  draw();
+</script>

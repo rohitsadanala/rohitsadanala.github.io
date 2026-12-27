@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import EntryList from '../components/EntryList.astro';
+import Visual from '../components/Visual.astro';
 import links from '../data/links.json';
 import { site } from '../site';
 const posts = (await getCollection('blog'))
@@ -9,12 +10,27 @@ const posts = (await getCollection('blog'))
   .slice(0, 5);
 ---
 <Base>
-  <h1>{site.name}</h1>
-  <p class="lead">{site.intro}</p>
-  <h2>Recent writing</h2>
-  <EntryList entries={posts} section="blog" />
-  <h2>Reading</h2>
-  <ul class="list">
-    {links.map((l) => <li><a href={l.url}>{l.title}</a><p>{l.note}</p></li>)}
-  </ul>
+  <section class="panel hero">
+    <div>
+      <h1>{site.name}</h1>
+      <p class="lead">{site.intro}</p>
+    </div>
+    <Visual kind="orbit" />
+  </section>
+  <section class="panel flip">
+    <div>
+      <h2>Recent writing</h2>
+      <EntryList entries={posts} section="blog" />
+    </div>
+    <Visual kind="wave" />
+  </section>
+  <section class="panel">
+    <div>
+      <h2>Reading</h2>
+      <ul class="list">
+        {links.map((l) => <li><a href={l.url}>{l.title}</a><p>{l.note}</p></li>)}
+      </ul>
+    </div>
+    <Visual kind="twist" />
+  </section>
 </Base>
