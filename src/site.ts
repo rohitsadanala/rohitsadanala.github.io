@@ -2,7 +2,7 @@
 export const site = {
   name: 'Rohit Sadanala',
   intro: 'I study physics and mathematics at Cambridge. This is where I post things I read, create or find interesting.',
-  github: 'https://github.com/ss-rohit.github.io',
+  github: 'https://github.com/rohitsadanala.github.io',
   email: 'ssrohit2005@gmail.com',
 };
 export const sections = {
