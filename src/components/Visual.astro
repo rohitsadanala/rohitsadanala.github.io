@@ -1,42 +1,105 @@
 ---
-const { kind } = Astro.props;
-const colours = ['#b3abcf', '#a3bbaa', '#9fb3c8'];
+const { kind, index } = Astro.props;
+const captions: Record<string, string> = {
+  blackhole: 'Gargantua: the black hole modelled in Interstellar',
+  weierstrass: 'The Weierstrass function: continuous everywhere, differentiable nowhere.',
+  banach: 'Banach–Tarski: one ball, cut into five pieces, reassembled into two of the same size.',
+};
 ---
-<svg class="visual" data-kind={kind} viewBox="-200 -200 400 400" fill="none" stroke-width="1" aria-hidden="true">
-  {kind === 'orbit' && [0, 60, 120].map((angle, i) => (
-    <g transform={`rotate(${angle})`} stroke={colours[i]}>
-      <ellipse rx="180" ry="65" stroke-opacity="0.6" />
-      <circle r="6" fill={colours[i]} />
-    </g>
-  ))}
-  {kind === 'wave' && Array.from({ length: 11 }, (_, i) => <polyline stroke={colours[i % 3]} stroke-opacity="0.7" />)}
-  {kind === 'twist' && Array.from({ length: 16 }, (_, i) => {
-    const size = 270 * 0.88 ** i;
-    return <rect x={-size / 2} y={-size / 2} width={size} height={size} stroke={colours[i % 3]} stroke-opacity="0.75" />;
-  })}
-</svg>
+<figure class="figure">
+  <canvas class="visual" data-kind={kind} data-index={index} width="1000" height={kind === 'blackhole' ? 440 : 1000} style={kind === 'blackhole' ? 'aspect-ratio: auto' : undefined} role="img" aria-label={captions[kind]}></canvas>
+  <figcaption>{captions[kind]}</figcaption>
+</figure>
 <script>
+  type V = [number, number, number];
+  type G = CanvasRenderingContext2D;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function draw() {
-    const t = still ? 0 : scrollY / 220;
-    document.querySelectorAll<SVGElement>('.visual').forEach((svg) => {
-      const kind = svg.dataset.kind;
-      if (kind === 'orbit') svg.querySelectorAll('circle').forEach((dot, i) => {
-        dot.setAttribute('cx', String(180 * Math.cos(t + i * 2.1)));
-        dot.setAttribute('cy', String(65 * Math.sin(t + i * 2.1)));
-      });
-      if (kind === 'wave') svg.querySelectorAll('polyline').forEach((line, i) => {
-        const points = Array.from({ length: 91 }, (_, n) => {
-          const x = -180 + n * 4;
-          const y = (i - 5) * 22 + 28 * Math.cos(x / 130) * Math.sin(x / 35 + t * 1.5 + i * 0.45);
-          return `${x},${y.toFixed(1)}`;
-        });
-        line.setAttribute('points', points.join(' '));
-      });
-      if (kind === 'twist') svg.querySelectorAll('rect').forEach((sq, i) =>
-        sq.setAttribute('transform', `rotate(${i * (5 + t * 3)})`));
-    });
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  function project([x, y, z]: V, yaw: number, pitch: number): V {
+    const x1 = x * Math.cos(yaw) - z * Math.sin(yaw), z1 = x * Math.sin(yaw) + z * Math.cos(yaw);
+    const y1 = y * Math.cos(pitch) - z1 * Math.sin(pitch), z2 = y * Math.sin(pitch) + z1 * Math.cos(pitch);
+    const f = 700 / (700 + z2);
+    return [x1 * f, y1 * f, z2];
   }
-  addEventListener('scroll', () => requestAnimationFrame(draw), { passive: true });
-  draw();
+  const dust = Array.from({ length: 1700 }, (_, i) => ({ r: 72 + 163 * ((i * 0.618) % 1) ** 1.6, a: i * 2.39996 }));
+  const warm = ['#fff3dc', '#f0c992', '#b98a6a'];
+
+  const scenes: Record<string, (g: G, t: number, u: number) => void> = {
+    blackhole(g, t) {
+      type Map = (r: number, a: number) => [number, number];
+      const pass = (far: boolean, map: Map, alpha: number) => {
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = alpha; g.lineWidth = 1.3;
+        warm.forEach((colour, band) => {
+          g.strokeStyle = colour; g.beginPath();
+          for (const d of dust) {
+            const a = d.a + (t + 45) * 1.2 * (72 / d.r) ** 1.5;
+            if ((d.r < 105 ? 0 : d.r < 165 ? 1 : 2) !== band || Math.sin(a) >= 0 !== far) continue;
+            g.moveTo(...map(d.r, a)); g.lineTo(...map(d.r, a - 0.1));
+          }
+          g.stroke();
+        });
+      };
+      // Far side of the disc, lensed over and under the shadow
+      pass(true, (r, a) => {
+        const rho = 64 + (r - 72) * 0.33, reach = rho + (r - rho) * Math.abs(Math.cos(a)) ** 4;
+        return [Math.cos(a) * reach, -Math.sin(a) * rho];
+      }, 0.75);
+      pass(true, (r, a) => { const rho = 59 + (r - 72) * 0.1; return [Math.cos(a) * rho, Math.sin(a) * rho]; }, 0.35);
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.fillStyle = '#000'; g.strokeStyle = warm[0];
+      g.beginPath(); g.arc(0, 0, 56, 0, 7); g.fill(); g.stroke();
+      pass(false, (r, a) => [Math.cos(a) * r, -Math.sin(a) * r * 0.11], 0.9); // near side
+    },
+    weierstrass(g, _t, u) {
+      const terms = 1 + 11 * clamp((u + 0.8) / 0.8);
+      for (let back = Math.ceil(terms) - 1; back >= 0; back--) {
+        const n = terms - back;
+        g.strokeStyle = back ? '#9fb3c8' : '#f7f7f5'; g.globalAlpha = back ? 0.8 - back * 0.055 : 1;
+        g.lineWidth = back ? 0.6 : 0.9; g.beginPath();
+        for (let i = 0; i <= 4096; i++) {
+          const x = i / 2048 - 1;
+          let y = 0;
+          for (let k = 0; k < n; k++) y += Math.min(1, n - k) * 0.7 ** k * Math.cos(2 ** k * Math.PI * x);
+          const [px, py] = project([x * 190, -y * 38 + 70 - back * 13, back * 24 - 60], -0.35, 0.2);
+          i ? g.lineTo(px, py) : g.moveTo(px, py);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1; g.fillStyle = '#a9aab6'; g.font = '14px Manrope, sans-serif';
+      g.fillText(`${Math.round(terms)} of 12 Fourier terms`, -190, 200);
+    },
+    banach(g, t) {
+      const c = (t % 9) / 9;
+      const ease = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
+      const e = ease((c - 0.15) / 0.3) - ease((c - 0.75) / 0.2);
+      const burst = Math.sin(Math.PI * e);
+      const colours = ['#b3abcf', '#a3bbaa', '#9fb3c8', '#f0c992', '#c9a6ad'];
+      for (const side of [-1, 1]) for (let i = 0; i < 800; i++) {
+        const y = 1 - (2 * i + 1) / 800, ring = Math.sqrt(1 - y * y), piece = ((i * 2654435761) >>> 13) % 5;
+        const [px, py] = project([ring * Math.cos(i * 2.39996) * 85, y * 85, ring * Math.sin(i * 2.39996) * 85], t * 0.5, 0.3);
+        g.fillStyle = colours[piece];
+        g.fillRect(px + side * 120 * e + Math.cos(piece * 1.2566) * 60 * burst, py + Math.sin(piece * 1.2566) * 60 * burst, 2, 2);
+      }
+    },
+  };
+
+  function frame(ms: number) {
+    document.querySelectorAll<HTMLCanvasElement>('canvas.visual').forEach((canvas) => {
+      const box = canvas.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > innerHeight) return;
+      const u = scrollY / innerHeight - Number(canvas.dataset.index);
+      if (canvas.dataset.kind === 'weierstrass') {
+        const state = clamp((u + 0.8) / 0.8).toFixed(3);
+        if (canvas.dataset.state === state) return;
+        canvas.dataset.state = state;
+      }
+      const g = canvas.getContext('2d')!;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1000, 1000);
+      g.setTransform(2, 0, 0, 2, 500, canvas.dataset.kind === 'blackhole' ? 260 : 500);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.lineWidth = 1;
+      scenes[canvas.dataset.kind!](g, still ? 0 : ms / 1000, u);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 </script>

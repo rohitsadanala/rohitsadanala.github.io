@@ -2,12 +2,25 @@
 import Base from '../layouts/Base.astro';
 import 'katex/dist/katex.min.css';
 import '../styles/math.css';
+import '../styles/write.css';
 const repo = process.env.GITHUB_REPOSITORY ?? '';
-const snippets = [['Inline math', '$', '$'], ['Display math', '\n$$\n', '\n$$\n'],
-  ['Aligned', '\n$$\n\\begin{aligned}\n', ' &= \n\\end{aligned}\n$$\n'], ['Fraction', '\\frac{', '}{}']];
+const wrap = (icon: string, label: string, a: string, b = '') => ({ icon, label, 'data-before': a, 'data-after': b });
+const line = (icon: string, label: string, p: string) => ({ icon, label, 'data-line': p });
+const act = (icon: string, label: string, c: string) => ({ icon, label, 'data-cmd': c });
+const groups = {
+  History: [act('↶', 'Undo', 'undo'), act('↷', 'Redo', 'redo')],
+  Font: [wrap('𝐼', 'Italic (Ctrl+I)', '*', '*'), wrap('U̲', 'Underline (Ctrl+U)', '<u>', '</u>'), wrap('S̶', 'Strikethrough', '~~', '~~'), wrap('🖍', 'Highlight', '<mark>', '</mark>'),
+    wrap('x²', 'Superscript', '<sup>', '</sup>'), wrap('x₂', 'Subscript', '<sub>', '</sub>'), act('⌫', 'Clear formatting', 'clear')],
+  Paragraph: [line('•', 'Bulleted list', '- '), line('1.', 'Numbered list', '1. '), line('☑', 'Checklist', '- [ ] '), line('❝', 'Quote', '> '), act('⇤', 'Decrease indent', 'outdent'), act('⇥', 'Increase indent', 'indent'),
+    wrap('≡', 'Centre', '\n<div style="text-align:center">\n\n', '\n\n</div>\n'), wrap('⫸', 'Align right', '\n<div style="text-align:right">\n\n', '\n\n</div>\n')],
+  Insert: [wrap('🔗', 'Link (Ctrl+K)', '[', '](https://)'), wrap('🖼', 'Image from a web address', '![', '](https://)'), wrap('▦', 'Table', '\n| A | B |\n| - | - |\n| ', ' |  |\n'), wrap('`', 'Inline code', '`', '`'), wrap('</>', 'Code block', '\n```\n', '\n```\n')],
+  Math: [wrap('$x$', 'Inline math', '$', '$'), wrap('$$', 'Display math', '\n$$\n', '\n$$\n'), wrap('a⁄b', 'Fraction', '\\frac{', '}{}'), wrap('∫', 'Integral', '\\int_{', '}^{} \\, \\dd x'), wrap('∑', 'Sum', '\\sum_{', '}^{}')],
+};
+const more = [['Aligned equations', '\n$$\n\\begin{aligned}\n', ' &= \n\\end{aligned}\n$$\n'], ['Matrix', '\\begin{pmatrix} ', ' & \\\\ & \\end{pmatrix}'],
+  ['Partial derivative', '\\pdv{', '}{x}'], ['Vector', '\\vb{', '}'], ['Square root', '\\sqrt{', '}'],
+  ['Collapsible proof', '\n<details>\n<summary>Proof</summary>\n\n', '\n\n</details>\n'], ['Divider', '\n---\n', '']];
 ---
 <Base title="Write">
-  <h1>Write</h1>
   <p id="status" role="status" class="muted">Sign in to open and publish files.</p>
   <div class="tools" id="signin">
     <input id="repo" value={repo} placeholder="username/repository" aria-label="Repository" />
@@ -16,23 +29,42 @@ const snippets = [['Inline math', '$', '$'], ['Display math', '\n$$\n', '\n$$\n'
     <button type="button" id="login">Sign in</button>
   </div>
   <div id="editor" hidden>
-    <div class="tools">
+    <div class="doc-bar">
+      <input id="title" placeholder="Untitled" aria-label="Title" />
+      <span id="where"></span>
       <select id="files" aria-label="Open a file"></select>
-      <button type="button" data-new="blog">New blog post</button>
+      <button type="button" data-new="blog">New post</button>
       <button type="button" data-new="docs">New doc</button>
+      <span class="views">{['write', 'split', 'preview'].map((v) => <button type="button" data-view={v} aria-pressed={v === 'write' ? 'true' : 'false'}>{v}</button>)}</span>
+      <button type="button" id="publish">Publish</button>
       <button type="button" id="logout">Sign out</button>
     </div>
-    <div class="tools">
-      <input id="path" aria-label="File path" placeholder="File path" />
-      <button type="button" id="publish">Publish</button>
+    <div class="ribbon" role="toolbar" aria-label="Formatting">
+      <div class="group">
+        <div>
+          <select data-role="style" aria-label="Text style"><option value="">Style</option><option value="p">Normal text</option><option value="## ">Heading</option><option value="### ">Subheading</option><option value="#### ">Small heading</option></select>
+          <select data-role="font-size" aria-label="Text size"><option value="">Size</option><option value="0.85em">Small</option><option value="1.3em">Large</option><option value="1.7em">Huge</option></select>
+          <select data-role="color" aria-label="Text colour"><option value="">Colour</option><option value="#b3abcf">Lavender</option><option value="#a3bbaa">Sage</option><option value="#9fb3c8">Blue</option></select>
+        </div>
+        <small>Styles</small>
+      </div>
+      {Object.entries(groups).map(([name, items]) => (
+        <div class="group">
+          <div>{items.map(({ icon, label, ...data }) => <button type="button" title={label} aria-label={label} {...data}>{icon}</button>)}</div>
+          <small>{name}</small>
+        </div>
+      ))}
+      <details class="more" id="more">
+        <summary title="More options">More ▾</summary>
+        <div>{more.map(([label, a, b]) => <button type="button" data-before={a} data-after={b}>{label}</button>)}</div>
+      </details>
     </div>
-    <div class="tools">
-      {snippets.map(([label, a, b]) => <button type="button" data-before={a} data-after={b}>{label}</button>)}
+    <div id="sheets">
+      <textarea id="body" aria-label="Text" placeholder="Start writing…"></textarea>
+      <article id="preview" hidden></article>
     </div>
-    <div class="split">
-      <textarea id="body" aria-label="File contents"></textarea>
-      <article id="preview" aria-label="Preview"></article>
-    </div>
+    <span id="count" class="muted"></span>
+    <details id="details"><summary>Post details (description, date, links)</summary><textarea id="front" aria-label="Post details"></textarea></details>
   </div>
 </Base>
 <script>
@@ -43,10 +75,36 @@ const snippets = [['Inline math', '$', '$'], ['Display math', '\n$$\n', '\n$$\n'
 
   marked.use(markedKatex({ throwOnError: false, nonStandard: true, macros: { ...macros } }));
   const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
-  const body = $<HTMLTextAreaElement>('body'), path = $('path'), files = $<HTMLSelectElement>('files');
+  const body = $<HTMLTextAreaElement>('body'), front = $<HTMLTextAreaElement>('front'), title = $('title'), files = $<HTMLSelectElement>('files');
   const allowed = /^src\/(content\/(blog|docs)\/[\w\/-]+\.mdx?|data\/links\.json|pages\/about\.astro|site\.ts)$/;
-  let token = '', repo = '', sha: string | undefined, saved = '';
+  let token = '', repo = '', path = '', original = '', sha: string | undefined, saved = '';
   const say = (text: string) => ($('status').textContent = text);
+  const run = (task: () => Promise<unknown>) => task().catch((e) => say(e.message));
+  const isMd = () => /\.mdx?$/.test(path);
+  const compose = () => (isMd() ? `---\n${front.value.trim()}\n---\n\n${body.value.trim()}\n` : body.value);
+  const discard = () => !path || compose() === saved || confirm('Discard unpublished changes?');
+
+  function getTitle() {
+    const raw = front.value.match(/^title:[ \t]*(.*)$/m)?.[1] ?? '';
+    try { return String(JSON.parse(raw)); } catch { return raw.replace(/^["']|["']$/g, ''); }
+  }
+  function refresh() {
+    title.disabled = !isMd();
+    if (document.activeElement !== title) title.value = isMd() ? getTitle() : path.split('/').pop()!;
+    $('where').textContent = path ? `This is being saved at ${path}${original && original !== path ? ` (renaming ${original})` : ''}` : 'Open a file or start a new one.';
+    $('details').hidden = !isMd();
+    $('count').textContent = `${body.value.split(/\s+/).filter(Boolean).length} words`;
+    const html = marked.parse(body.value) as string;
+    $('preview').innerHTML = isMd() ? DOMPurify.sanitize(html, { ADD_TAGS: ['semantics', 'annotation'] }) : '';
+    try { localStorage.setItem('draft4', JSON.stringify({ path, original, sha, saved, front: front.value, body: body.value })); } catch {}
+  }
+  function show(file: string, text: string, fileSha?: string) {
+    path = file; original = fileSha ? file : ''; sha = fileSha;
+    const parts = isMd() ? text.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/) : null;
+    front.value = parts ? parts[1] : '';
+    body.value = parts ? parts[2].trim() : text;
+    saved = compose(); refresh();
+  }
 
   async function api(url: string, options: RequestInit = {}) {
     const res = await fetch('https://api.github.com' + url, {
@@ -54,54 +112,41 @@ const snippets = [['Inline math', '$', '$'], ['Display math', '\n$$\n', '\n$$\n'
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
     });
     if (res.ok) return res.json();
-    if (res.status === 409 || res.status === 422) throw new Error('That file already exists or has changed on GitHub. Copy your text, then reopen the file.');
-    throw new Error(`GitHub refused the request (${res.status}). Check the token, its permissions and the repository name.`);
+    if (res.status === 409 || res.status === 422) throw new Error('A file with that name exists, or it changed on GitHub. Copy your text, then reopen it.');
+    throw new Error(`GitHub refused the request (${res.status}). Check the token and repository name.`);
   }
-
-  function update() {
-    const isMarkdown = /\.mdx?$/.test(path.value);
-    const text = body.value.replace(/\r/g, '');
-    const title = text.match(/^title:\s*["']?(.*?)["']?$/m)?.[1] ?? '';
-    const html = marked.parse(text.replace(/^---\n[\s\S]*?\n---\n/, '')) as string;
-    $('preview').innerHTML = isMarkdown ? DOMPurify.sanitize(html, { ADD_TAGS: ['semantics', 'annotation'] }) : '';
-    if (isMarkdown && title) $('preview').prepend(Object.assign(document.createElement('h2'), { textContent: title }));
-    try { localStorage.setItem('draft3', JSON.stringify({ path: path.value, text: body.value, sha, saved })); } catch {}
-  }
-  const discard = () => body.value === saved || confirm('Discard unpublished changes?');
-
-  function show(file: string, text: string, fileSha?: string) {
-    path.value = file; body.value = saved = text; sha = fileSha; update();
+  async function list() {
+    const tree = await api(`/repos/${repo}/git/trees/main?recursive=1`);
+    const names: string[] = tree.tree.map((f: { path: string }) => f.path).filter((p: string) => allowed.test(p));
+    files.replaceChildren(new Option('Open…', ''), ...names.map((n) => new Option(n.replace(/^src\/(content\/)?/, ''), n)));
   }
   async function open(file: string) {
     if (!allowed.test(file) || !discard()) return;
     const data = await api(`/repos/${repo}/contents/${file}`);
     const bytes = Uint8Array.from(atob(data.content.replace(/\n/g, '')), (c) => c.charCodeAt(0));
     show(file, new TextDecoder().decode(bytes), data.sha);
-    say(`Editing ${file}`);
+    say('');
   }
-
   async function signIn() {
     const user = await api('/user');
     if (user.login.toLowerCase() !== repo.split('/')[0].toLowerCase()) throw new Error('Only the repository owner can edit this site.');
-    const tree = await api(`/repos/${repo}/git/trees/main?recursive=1`);
-    const names: string[] = tree.tree.map((f: { path: string }) => f.path).filter((p: string) => allowed.test(p));
-    files.replaceChildren(new Option('Open a file', ''), ...names.map((n) => new Option(n.replace('src/', ''), n)));
+    await list();
     $('signin').hidden = true; $('editor').hidden = false;
     document.querySelectorAll('.owner').forEach((el) => el.removeAttribute('hidden'));
-    say(`Signed in as ${user.login}.`);
+    say('');
     const wanted = new URLSearchParams(location.search).get('file');
     if (wanted) await open(wanted);
   }
-  const run = (task: () => Promise<unknown>) => task().catch((e) => say(e.message));
 
   try {
-    const d = JSON.parse(localStorage.getItem('draft3') ?? '{}');
-    path.value = d.path ?? ''; body.value = d.text ?? ''; saved = d.saved ?? ''; sha = d.sha;
+    const d = JSON.parse(localStorage.getItem('draft4') ?? '{}');
+    path = d.path ?? ''; original = d.original ?? ''; sha = d.sha; saved = d.saved ?? '';
+    front.value = d.front ?? ''; body.value = d.body ?? '';
     token = sessionStorage.getItem('gh-token') ?? localStorage.getItem('gh-token') ?? '';
     repo = $('repo').value || (localStorage.getItem('gh-repo') ?? '');
     $('repo').value = repo;
   } catch {}
-  update();
+  refresh();
   if (token && repo) run(signIn);
 
   $('login').onclick = () => run(async () => {
@@ -116,32 +161,78 @@ const snippets = [['Inline math', '$', '$'], ['Display math', '\n$$\n', '\n$$\n'
     location.href = '/write/';
   };
   files.onchange = () => run(() => open(files.value));
-  body.oninput = path.oninput = update;
-  path.addEventListener('change', () => { sha = undefined; update(); });
-
+  body.oninput = front.oninput = refresh;
+  title.oninput = () => {
+    if (!path) path = 'src/content/blog/untitled.md';
+    const line = `title: ${JSON.stringify(title.value)}`;
+    front.value = /^title:/m.test(front.value) ? front.value.replace(/^title:.*$/m, () => line) : `${line}\n${front.value}`;
+    const slug = title.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled';
+    path = path.replace(/[^/]+(\.mdx?)$/, (_, ext) => slug + ext);
+    refresh();
+  };
   document.querySelectorAll<HTMLButtonElement>('[data-new]').forEach((b) => (b.onclick = () => {
     if (!discard()) return;
     const date = new Date().toLocaleDateString('en-CA');
-    show(`src/content/${b.dataset.new}/new-entry.md`, `---\ntitle: New entry\ndescription: \ndate: ${date}\n---\n\n`.replace('description: ', 'description: ""'));
-    say('Change the file name and title, write, then publish.');
+    show(`src/content/${b.dataset.new}/untitled.md`, `---\ntitle: ""\ndescription: ""\ndate: ${date}\n---\n`);
+    title.focus();
   }));
-  document.querySelectorAll<HTMLButtonElement>('[data-before]').forEach((b) => (b.onclick = () => {
+  function insert(text: string) { body.focus(); document.execCommand('insertText', false, text); }
+  const picked = () => body.value.slice(body.selectionStart, body.selectionEnd);
+  const surround = (a: string, b: string) => insert(a + picked() + b);
+  function lines(change: (l: string, i: number) => string) {
     const { selectionStart: s, selectionEnd: e, value } = body;
-    body.setRangeText(b.dataset.before! + value.slice(s, e) + b.dataset.after!, s, e);
-    body.focus();
-    body.setSelectionRange(s + b.dataset.before!.length, e + b.dataset.before!.length);
-    update();
+    const start = s ? value.lastIndexOf('\n', s - 1) + 1 : 0, next = value.indexOf('\n', e);
+    body.setSelectionRange(start, next < 0 ? value.length : next);
+    insert(picked().split('\n').map(change).join('\n'));
+  }
+  const prefix = (p: string) => lines((l, i) => (p === '1. ' ? `${i + 1}. ` : p) + l.replace(/^(#{1,6} |- \[ \] |- |\d+\. |> )/, ''));
+  const commands: Record<string, () => unknown> = {
+    undo: () => { body.focus(); document.execCommand('undo'); },
+    redo: () => { body.focus(); document.execCommand('redo'); },
+    indent: () => lines((l) => '  ' + l),
+    outdent: () => lines((l) => l.replace(/^ {1,2}/, '')),
+    clear: () => picked() && insert(picked().replace(/<\/?(u|mark|sup|sub|span|div)[^>]*>|\*|~~|`/g, '')),
+  };
+  document.querySelectorAll<HTMLButtonElement>('.ribbon button').forEach((b) => (b.onclick = () => {
+    const d = b.dataset;
+    if (d.cmd) commands[d.cmd]();
+    else if (d.line) prefix(d.line);
+    else surround(d.before!, d.after!);
+    $<HTMLDetailsElement>('more').open = false;
+  }));
+  document.querySelectorAll<HTMLSelectElement>('[data-role]').forEach((menu) => (menu.onchange = () => {
+    const { value } = menu, role = menu.dataset.role!;
+    if (role === 'style') prefix(value === 'p' ? '' : value);
+    else surround(`<span style="${role}:${value}">`, '</span>');
+    menu.value = '';
+  }));
+  body.onkeydown = (e) => {
+    const tags: Record<string, [string, string]> = { i: ['*', '*'], u: ['<u>', '</u>'], k: ['[', '](https://)'] };
+    const pair = (e.ctrlKey || e.metaKey) && tags[e.key];
+    if (pair) { e.preventDefault(); surround(...pair); }
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => (b.onclick = () => {
+    const view = b.dataset.view;
+    body.hidden = view === 'preview'; $('preview').hidden = view === 'write';
+    $('sheets').classList.toggle('split', view === 'split');
+    document.querySelectorAll('[data-view]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
   }));
 
   $('publish').onclick = () => run(async () => {
-    const file = path.value.trim(), text = body.value;
-    if (!allowed.test(file)) throw new Error('Use a path like src/content/blog/my-post.md (letters, numbers and hyphens).');
+    const file = path, text = compose(), oldPath = original, oldSha = sha;
+    if (!allowed.test(file) || (isMd() && !getTitle().trim())) throw new Error('Open a file or add a title first.');
+    const renaming = !!oldPath && oldPath !== file;
+    if (renaming && !confirm('Rename this file? Its web address will change.')) return;
     say('Publishing…');
     const content = btoa(Array.from(new TextEncoder().encode(text), (n) => String.fromCharCode(n)).join(''));
     const result = await api(`/repos/${repo}/contents/${file}`, {
-      method: 'PUT', body: JSON.stringify({ message: `Edit ${file}`, content, sha, branch: 'main' }),
+      method: 'PUT', body: JSON.stringify({ message: `Edit ${file}`, content, sha: renaming ? undefined : sha, branch: 'main' }),
     });
-    sha = result.content.sha; saved = text; update();
+    sha = result.content.sha; original = file; saved = text; refresh();
+    if (renaming) await api(`/repos/${repo}/contents/${oldPath}`, {
+      method: 'DELETE', body: JSON.stringify({ message: `Rename ${oldPath}`, sha: oldSha, branch: 'main' }),
+    });
+    await list();
     say('Saved to GitHub. The live site updates once the Actions run finishes.');
   });
 </script>

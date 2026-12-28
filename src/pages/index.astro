@@ -12,17 +12,17 @@ const posts = (await getCollection('blog'))
 <Base>
   <section class="panel hero">
     <div>
-      <h1>{site.name}</h1>
-      <p class="lead">{site.intro}</p>
+      <h1 data-type>{site.name}</h1>
+      <p class="lead" data-type>{site.intro}</p>
     </div>
-    <Visual kind="orbit" />
+    <Visual kind="blackhole" index="0" />
   </section>
   <section class="panel flip">
     <div>
       <h2>Recent writing</h2>
       <EntryList entries={posts} section="blog" />
     </div>
-    <Visual kind="wave" />
+    <Visual kind="weierstrass" index="1" />
   </section>
   <section class="panel">
     <div>
@@ -31,6 +31,30 @@ const posts = (await getCollection('blog'))
         {links.map((l) => <li><a href={l.url}>{l.title}</a><p>{l.note}</p></li>)}
       </ul>
     </div>
-    <Visual kind="twist" />
+    <Visual kind="banach" index="2" />
   </section>
 </Base>
+<script>
+  let seen = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { seen ||= !!sessionStorage.getItem('typed'); } catch {}
+  if (!seen) {
+    const items = [...document.querySelectorAll<HTMLElement>('[data-type]')].map((el) => {
+      const text = el.textContent!.trim(), done = document.createTextNode('');
+      const caret = Object.assign(document.createElement('span'), { className: 'caret' });
+      const rest = Object.assign(document.createElement('span'), { className: 'rest', textContent: text });
+      el.replaceChildren(done, caret, rest);
+      return { text, done, rest };
+    });
+    const start = performance.now();
+    const type = (now: number) => {
+      const p = Math.max(0, Math.min(1, (now - start) / 1100)); // total time in ms
+      for (const { text, done, rest } of items) {
+        const n = Math.round(p * text.length);
+        done.data = text.slice(0, n); rest.textContent = text.slice(n);
+      }
+      if (p < 1) requestAnimationFrame(type);
+      else try { sessionStorage.setItem('typed', '1'); } catch {}
+    };
+    requestAnimationFrame(type);
+  }
+</script>
